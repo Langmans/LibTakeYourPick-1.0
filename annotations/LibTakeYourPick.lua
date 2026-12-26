@@ -7,6 +7,7 @@
 ---@field widgets table<LibTakeYourPickKind, string> the names for AceGUI:Create, and for `dialogControl` in options
 ---@field ROWS number
 ---@field popup? LibTakeYourPickPopup
+---@field Everywhere fun(self: LibTakeYourPick)
 
 ---@class LibTakeYourPickAceGUI: AceGUI-3.0
 ---@field WidgetRegistry table<string, fun(): table> the constructors
@@ -39,11 +40,12 @@
 ---@class LibTakeYourPickWidget: LibTakeYourPickShown
 ---@field type string
 ---@field kind LibTakeYourPickKind
+---@field filesByName? boolean its list has files by name, and not titles by key
 ---@field frame Frame
 ---@field button Button
 ---@field button_cover Button
 ---@field pullout { Close: fun() }
----@field list table<string, string>
+---@field list table<string, string> titles, or files, by key
 ---@field order? string[]
 ---@field value? string
 ---@field open? boolean

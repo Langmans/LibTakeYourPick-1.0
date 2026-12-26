@@ -1,6 +1,6 @@
 ## Interface: 16001, 11509
 ## Title: LibTakeYourPick-1.0
-## Notes: Dropdowns to pick a sound, a font or a bar texture from, that stay quick with hundreds of them.
+## Notes: Dropdowns to pick a sound, a font or a bar texture from, that stay quick with hundreds of them. On its own: also in ElvUI and other addons.
 ## IconTexture: Interface\Icons\INV_Misc_Note_02
 ## Author: Langmans
 ## Version: @project-version@
@@ -12,3 +12,4 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\AceGUI-3.0\AceGUI-3.0.xml
 Libs\LibSharedMedia-3.0\lib.xml
 lib.xml
+Everywhere.lua

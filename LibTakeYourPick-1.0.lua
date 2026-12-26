@@ -4,7 +4,7 @@
 -- The box is AceGUI's own Dropdown, so whatever gives that its look (ElvUI) gives it to these. The list is one
 -- frame for all dropdowns, as only one is open at a time.
 
-local MAJOR, MINOR = "LibTakeYourPick-1.0", 1
+local MAJOR, MINOR = "LibTakeYourPick-1.0", 2
 ---@type LibTakeYourPick
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
@@ -27,12 +27,22 @@ local BACKDROP = {
 }
 
 ---The file of a sound, font or texture, nil when there is none.
----@param kind LibTakeYourPickKind
+---@param widget LibTakeYourPickWidget
 ---@param key string?
 ---@return (string|number)?
-local function File(kind, key)
-    if not key or kind == "sound" and key == SILENCE then return end
-    return media:Fetch(kind, key, true) --[[@as (string|number)?]]
+local function File(widget, key)
+    if not key or widget.kind == "sound" and key == SILENCE then return end
+    local listed = widget.filesByName and widget.list[key]
+    if listed and listed ~= key then return listed end
+    return media:Fetch(widget.kind, key, true) --[[@as (string|number)?]]
+end
+
+---What the player reads for a key.
+---@param widget LibTakeYourPickWidget
+---@param key string
+---@return string
+local function Title(widget, key)
+    return widget.filesByName and key or widget.list[key]
 end
 
 ---@param speaker LibTakeYourPickSpeaker
@@ -53,10 +63,10 @@ end
 
 ---Shows a sound, font or texture on what a row and a box both have for it.
 ---@param on LibTakeYourPickShown
----@param kind LibTakeYourPickKind
+---@param widget LibTakeYourPickWidget
 ---@param key string?
-local function Show(on, kind, key)
-    local file, text = File(kind, key), on.text
+local function Show(on, widget, key)
+    local file, text, kind = File(widget, key), on.text, widget.kind
     if kind == "font" then
         -- First, as a font whose file is gone leaves the one that is there.
         text:SetFontObject(GameFontHighlightSmall)
@@ -95,8 +105,8 @@ local function Paint(list)
         local key = keys[list.offset + index]
         if key then
             row.text:SetFontObject(GameFontHighlightSmall) -- the last list may have been of fonts
-            Show(row, owner.kind, key)
-            row.text:SetText(owner.list[key])
+            Show(row, owner, key)
+            row.text:SetText(Title(owner, key))
             row.check:SetShown(key == owner.value)
         end
         row.key = key
@@ -212,7 +222,7 @@ local function FillKeys(owner)
     ---@param other string
     ---@return boolean
     table.sort(keys, function(one, other)
-        return owner.list[one]:lower() < owner.list[other]:lower()
+        return Title(owner, one):lower() < Title(owner, other):lower()
     end)
 end
 
@@ -279,27 +289,40 @@ end
 ---@param list table<string, string>? the title of each
 ---@param order string[]? by title without
 function Widget:SetList(list, order)
-    self.list, self.order = list or {}, order
+    self.list = list or self.filesByName and media:HashTable(self.kind) or {}
+    self.order = order
 end
+
+---@param key string
+---@param title string
+function Widget:AddItem(key, title)
+    self.list[key] = title
+end
+
+---Not for these: one is picked at a time, and any.
+function Widget:SetMultiselect() end
+Widget.SetItemValue, Widget.SetItemDisabled = Widget.SetMultiselect, Widget.SetMultiselect
 
 ---@param key string?
 function Widget:SetValue(key)
     self.value = key
-    self:SetText(key and self.list[key] or "")
-    Show(self, self.kind, key)
+    self:SetText(key and Title(self, key) or "")
+    Show(self, self, key)
 end
 
 ---Makes the constructor of a kind of dropdown.
 ---@param kind LibTakeYourPickKind
+---@param name string the widget's, for AceGUI
+---@param filesByName boolean? its list has files by name, and not titles by key
 ---@return fun(): LibTakeYourPickWidget
-local function Constructor(kind)
+local function Constructor(kind, name, filesByName)
     return function()
         local widget = AceGUI.WidgetRegistry.Dropdown() --[[@as LibTakeYourPickWidget]]
-        widget.type, widget.kind = lib.widgets[kind], kind
+        widget.type, widget.kind, widget.filesByName = name, kind, filesByName
         -- What AceGUI's own code closes when the box hides or loses the focus.
         widget.pullout = { Close = Close }
-        for name, method in pairs(Widget) do
-            widget[name] = method
+        for key, method in pairs(Widget) do
+            widget[key] = method
         end
         widget.button:SetScript("OnClick", Toggle)
         widget.button_cover:SetScript("OnClick", Toggle)
@@ -324,5 +347,17 @@ local function Constructor(kind)
 end
 
 for kind, name in pairs(lib.widgets) do
-    AceGUI:RegisterWidgetType(name, Constructor(kind), MINOR)
+    AceGUI:RegisterWidgetType(name, Constructor(kind, name), MINOR)
+end
+
+-- Those of AceGUI-3.0-SharedMediaWidgets, and more than their version will ever be.
+local SHARED = { sound = "LSM30_Sound", font = "LSM30_Font", statusbar = "LSM30_Statusbar" }
+local ABOVE_SHARED = 1000
+
+---Has these stand in for the dropdowns of AceGUI-3.0-SharedMediaWidgets, in every addon that uses those. For the
+---player to choose, so an addon that embeds the library leaves it.
+function lib:Everywhere()
+    for kind, name in pairs(SHARED) do
+        AceGUI:RegisterWidgetType(name, Constructor(kind, name, true), ABOVE_SHARED + MINOR)
+    end
 end

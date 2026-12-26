@@ -19,6 +19,14 @@ of them**.
 > [!NOTE]
 > **Inspiration:** opening ElvUI's list of sounds with a lot of sound addons on, and waiting.
 
+## In ElvUI and other addons too
+
+Many addons, ElvUI among them, have their lists from AceGUI-3.0-SharedMediaWidgets. **Install this library as an addon**
+and those of sounds, fonts and bar textures are quick as well, in every addon, with nothing to set. Take it out and they
+have their own back.
+
+An addon that only embeds the library changes nothing about others.
+
 ## Why it is quick
 
 There are 16 rows, whatever the list is long, and scrolling uses them again. Nothing is made before you open one, and
@@ -66,7 +74,7 @@ In `.pkgmeta`:
 externals:
   Libs/LibTakeYourPick-1.0:
     url: https://github.com/Langmans/LibTakeYourPick-1.0.git
-    tag: 1
+    tag: 2
 ```
 
 and include `Libs\LibTakeYourPick-1.0\lib.xml` after LibStub, AceGUI-3.0 and LibSharedMedia-3.0. The
