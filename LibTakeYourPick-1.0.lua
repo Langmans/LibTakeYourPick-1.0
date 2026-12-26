@@ -1,0 +1,328 @@
+-- LibTakeYourPick-1.0: dropdowns for AceGUI-3.0 to pick a sound, a font or a bar texture of LibSharedMedia-3.0
+-- from, that stay quick with hundreds of them: there are only as many rows as you see, used again as you scroll.
+--
+-- The box is AceGUI's own Dropdown, so whatever gives that its look (ElvUI) gives it to these. The list is one
+-- frame for all dropdowns, as only one is open at a time.
+
+local MAJOR, MINOR = "LibTakeYourPick-1.0", 1
+---@type LibTakeYourPick
+local lib = LibStub:NewLibrary(MAJOR, MINOR)
+if not lib then return end
+
+local AceGUI = LibStub("AceGUI-3.0") --[[@as LibTakeYourPickAceGUI]]
+local media = LibStub("LibSharedMedia-3.0") --[[@as LibSharedMedia-3.0]]
+
+lib.widgets = { sound = "TakeYourPick-Sound", font = "TakeYourPick-Font", statusbar = "TakeYourPick-Statusbar" }
+lib.ROWS = 16 -- in sight at once
+
+local ROW_HEIGHT, EDGE, BAR_WIDTH = 18, 6, 10
+local WHEEL = 3 -- rows for a notch
+local MIN_WIDTH = 180
+local SILENCE = "None" -- LibSharedMedia's own sound that is none
+local BACKDROP = {
+    bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize = 12,
+    insets = { left = 2, right = 2, top = 2, bottom = 2 },
+}
+
+---The file of a sound, font or texture, nil when there is none.
+---@param kind LibTakeYourPickKind
+---@param key string?
+---@return (string|number)?
+local function File(kind, key)
+    if not key or kind == "sound" and key == SILENCE then return end
+    return media:Fetch(kind, key, true) --[[@as (string|number)?]]
+end
+
+---@param speaker LibTakeYourPickSpeaker
+local function Play(speaker)
+    PlaySoundFile(speaker.file --[[@as string|number]], "Master")
+end
+
+---@param parent Frame
+---@return LibTakeYourPickSpeaker
+local function NewSpeaker(parent)
+    local speaker = CreateFrame("Button", nil, parent) --[[@as LibTakeYourPickSpeaker]]
+    speaker:SetSize(16, 16)
+    speaker:SetNormalTexture("Interface\\Common\\VoiceChat-Speaker")
+    speaker:SetHighlightTexture("Interface\\Common\\VoiceChat-On")
+    speaker:SetScript("OnClick", Play)
+    return speaker
+end
+
+---Shows a sound, font or texture on what a row and a box both have for it.
+---@param on LibTakeYourPickShown
+---@param kind LibTakeYourPickKind
+---@param key string?
+local function Show(on, kind, key)
+    local file, text = File(kind, key), on.text
+    if kind == "font" then
+        -- First, as a font whose file is gone leaves the one that is there.
+        text:SetFontObject(GameFontHighlightSmall)
+        local _, size, flags = text:GetFont()
+        if file then
+            text:SetFont(file --[[@as string]], size, flags)
+        end
+    end
+    if on.speaker then
+        on.speaker.file = file
+        on.speaker:SetShown(kind == "sound" and file ~= nil)
+    end
+    if on.bar then
+        local isBar = kind == "statusbar" and file ~= nil
+        if isBar then
+            on.bar:SetTexture(file)
+            on.bar:SetVertexColor(0.6, 0.6, 0.6) -- the name over it is white
+        end
+        on.bar:SetShown(isBar)
+    end
+end
+
+-- Made when first opened.
+---@type LibTakeYourPickPopup?
+local popup
+-- Of the open dropdown, in order.
+---@type string[]
+local keys = {}
+
+---Puts the keys that are in sight on the rows.
+---@param list LibTakeYourPickPopup
+local function Paint(list)
+    local owner = list.owner
+    if not owner then return end
+    for index, row in ipairs(list.rows) do
+        local key = keys[list.offset + index]
+        if key then
+            row.text:SetFontObject(GameFontHighlightSmall) -- the last list may have been of fonts
+            Show(row, owner.kind, key)
+            row.text:SetText(owner.list[key])
+            row.check:SetShown(key == owner.value)
+        end
+        row.key = key
+        row:SetShown(key ~= nil)
+    end
+end
+
+local function Close()
+    local owner = popup and popup.owner
+    if not popup or not owner then return end
+    popup.owner, owner.open = nil, nil
+    popup.frame:Hide()
+    owner:Fire("OnClosed")
+end
+
+---@param row LibTakeYourPickRow
+local function Pick(row)
+    local owner, key = row.list.owner, row.key
+    if not owner then return end
+    Close()
+    owner:SetValue(key)
+    -- Last: the options may be drawn anew for it, and this dropdown used for another.
+    owner:Fire("OnValueChanged", key)
+end
+
+---@param list LibTakeYourPickPopup
+---@param index number
+---@return LibTakeYourPickRow
+local function NewRow(list, index)
+    local row = CreateFrame("Button", nil, list.frame) --[[@as LibTakeYourPickRow]]
+    row.list = list
+    row:SetHeight(ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", EDGE, -EDGE - (index - 1) * ROW_HEIGHT)
+    row:SetPoint("RIGHT", -EDGE - BAR_WIDTH, 0)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:SetScript("OnClick", Pick)
+    row.check = row:CreateTexture(nil, "OVERLAY")
+    row.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    row.check:SetSize(16, 16)
+    row.check:SetPoint("LEFT")
+    row.speaker = NewSpeaker(row)
+    row.speaker:SetPoint("RIGHT", -2, 0)
+    row.bar = row:CreateTexture(nil, "BORDER")
+    row.bar:SetPoint("TOPLEFT", 18, -1)
+    row.bar:SetPoint("BOTTOMRIGHT", -2, 1)
+    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.text:SetPoint("LEFT", 20, 0)
+    row.text:SetPoint("RIGHT", -20, 0)
+    row.text:SetJustifyH("LEFT")
+    row.text:SetWordWrap(false)
+    return row
+end
+
+---@return LibTakeYourPickPopup
+local function NewPopup()
+    local frame = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate")
+    frame:SetFrameStrata("TOOLTIP")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    if frame.SetTemplate then -- ElvUI gives every frame its look
+        frame:SetTemplate("Default")
+    else
+        frame:SetBackdrop(BACKDROP)
+        frame:SetBackdropColor(0.05, 0.05, 0.05, 1)
+        frame:SetBackdropBorderColor(0.5, 0.5, 0.5)
+    end
+    local slider = CreateFrame("Slider", nil, frame)
+    slider:SetOrientation("VERTICAL")
+    slider:SetWidth(BAR_WIDTH)
+    slider:SetPoint("TOPRIGHT", -EDGE + 2, -EDGE)
+    slider:SetPoint("BOTTOMRIGHT", -EDGE + 2, EDGE)
+    slider:SetValueStep(1)
+    slider:SetObeyStepOnDrag(true)
+    local thumb = slider:CreateTexture(nil, "ARTWORK")
+    thumb:SetColorTexture(0.6, 0.6, 0.6, 0.8)
+    thumb:SetSize(BAR_WIDTH - 4, 28)
+    slider:SetThumbTexture(thumb)
+    ---@type LibTakeYourPickPopup
+    local list = { frame = frame, slider = slider, rows = {}, offset = 0 }
+    for index = 1, lib.ROWS do
+        list.rows[index] = NewRow(list, index)
+    end
+    ---@param _ Slider
+    ---@param value number
+    slider:SetScript("OnValueChanged", function(_, value)
+        local offset = math.floor(value + 0.5)
+        if offset == list.offset then return end
+        list.offset = offset
+        Paint(list)
+    end)
+    frame:EnableMouseWheel(true)
+    ---@param _ Frame
+    ---@param notches number up is positive
+    frame:SetScript("OnMouseWheel", function(_, notches)
+        slider:SetValue(list.offset - notches * WHEEL)
+    end)
+    return list
+end
+
+---@param owner LibTakeYourPickWidget
+local function FillKeys(owner)
+    wipe(keys)
+    if owner.order then
+        for index, key in ipairs(owner.order) do
+            keys[index] = key
+        end
+        return
+    end
+    for key in pairs(owner.list) do
+        keys[#keys + 1] = key
+    end
+    ---@param one string
+    ---@param other string
+    ---@return boolean
+    table.sort(keys, function(one, other)
+        return owner.list[one]:lower() < owner.list[other]:lower()
+    end)
+end
+
+---@param owner LibTakeYourPickWidget
+local function Open(owner)
+    AceGUI:SetFocus(owner --[[@as AceGUIWidget]]) -- closes the one that was open
+    popup = popup or NewPopup()
+    lib.popup, popup.owner, owner.open = popup, owner, true
+    FillKeys(owner)
+    local at = 0
+    for index, key in ipairs(keys) do
+        if key == owner.value then at = index end
+    end
+    -- What is chosen in the middle, as far as there are rows for it.
+    local last = math.max(0, #keys - lib.ROWS)
+    popup.offset = math.min(last, math.max(0, at - lib.ROWS / 2))
+    popup.slider:SetMinMaxValues(0, last)
+    popup.slider:SetValue(popup.offset)
+    popup.slider:SetShown(last > 0)
+    local frame = popup.frame
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", owner.frame, "BOTTOMLEFT", 0, -2)
+    frame:SetSize(
+        math.max(MIN_WIDTH, owner.frame:GetWidth()),
+        math.max(1, math.min(lib.ROWS, #keys)) * ROW_HEIGHT + 2 * EDGE
+    )
+    Paint(popup)
+    frame:Show()
+    owner:Fire("OnOpened")
+end
+
+---@param button LibTakeYourPickButton
+local function Toggle(button)
+    if button.obj.open then
+        AceGUI:ClearFocus()
+    else
+        Open(button.obj)
+    end
+end
+
+---What these dropdowns do otherwise than AceGUI's own.
+---@class LibTakeYourPickWidget
+local Widget = {}
+
+---AceGUI hands it out.
+function Widget:OnAcquire()
+    self:SetHeight(44)
+    self:SetWidth(200)
+    self:SetLabel()
+    self:SetList()
+    self:SetValue()
+end
+
+---AceGUI takes it back.
+function Widget:OnRelease()
+    if self.open then Close() end
+    self:SetValue()
+    self:SetDisabled(false)
+    self:SetList()
+    self.frame:ClearAllPoints()
+    self.frame:Hide()
+end
+
+---@param list table<string, string>? the title of each
+---@param order string[]? by title without
+function Widget:SetList(list, order)
+    self.list, self.order = list or {}, order
+end
+
+---@param key string?
+function Widget:SetValue(key)
+    self.value = key
+    self:SetText(key and self.list[key] or "")
+    Show(self, self.kind, key)
+end
+
+---Makes the constructor of a kind of dropdown.
+---@param kind LibTakeYourPickKind
+---@return fun(): LibTakeYourPickWidget
+local function Constructor(kind)
+    return function()
+        local widget = AceGUI.WidgetRegistry.Dropdown() --[[@as LibTakeYourPickWidget]]
+        widget.type, widget.kind = lib.widgets[kind], kind
+        -- What AceGUI's own code closes when the box hides or loses the focus.
+        widget.pullout = { Close = Close }
+        for name, method in pairs(Widget) do
+            widget[name] = method
+        end
+        widget.button:SetScript("OnClick", Toggle)
+        widget.button_cover:SetScript("OnClick", Toggle)
+        if kind == "sound" then
+            local speaker, SetDisabled = NewSpeaker(widget.button_cover), widget.SetDisabled
+            widget.speaker = speaker
+            speaker:SetPoint("LEFT", 5, 0)
+            widget.text:SetPoint("LEFT", speaker, "RIGHT", 3, 0)
+            ---@param self LibTakeYourPickWidget
+            ---@param disabled boolean
+            widget.SetDisabled = function(self, disabled)
+                SetDisabled(self, disabled)
+                speaker:SetEnabled(not disabled)
+            end
+        elseif kind == "statusbar" then
+            widget.bar = widget.text:GetParent():CreateTexture(nil, "ARTWORK", nil, 1)
+            widget.bar:SetPoint("TOPLEFT", widget.text, "TOPLEFT", -2, 3)
+            widget.bar:SetPoint("BOTTOMRIGHT", widget.text, "BOTTOMRIGHT", 2, -3)
+        end
+        return widget
+    end
+end
+
+for kind, name in pairs(lib.widgets) do
+    AceGUI:RegisterWidgetType(name, Constructor(kind), MINOR)
+end

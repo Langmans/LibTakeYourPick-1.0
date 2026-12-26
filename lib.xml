@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- What an addon that embeds the library includes, after LibStub, AceGUI-3.0 and LibSharedMedia-3.0: the
+         addon's own copies, or those of this one's .toc. -->
+    <Script file="LibTakeYourPick-1.0.lua"/>
+</Ui>
