@@ -5,7 +5,7 @@
 
 ---@class LibTakeYourPick
 ---@field widgets table<LibTakeYourPickKind, string> the names for AceGUI:Create, and for `dialogControl` in options
----@field ROWS number
+---@field maxRows number for all dropdowns; the screen may have room for fewer
 ---@field popup? LibTakeYourPickPopup
 ---@field Everywhere fun(self: LibTakeYourPick)
 
@@ -30,6 +30,7 @@
 ---@field frame Frame
 ---@field slider Slider
 ---@field rows LibTakeYourPickRow[]
+---@field inSight number how many rows this list has
 ---@field offset number how many keys are above the first row
 ---@field owner? LibTakeYourPickWidget the dropdown that is open
 

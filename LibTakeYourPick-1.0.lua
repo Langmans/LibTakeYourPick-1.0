@@ -4,7 +4,7 @@
 -- The box is AceGUI's own Dropdown, so whatever gives that its look (ElvUI) gives it to these. The list is one
 -- frame for all dropdowns, as only one is open at a time.
 
-local MAJOR, MINOR = "LibTakeYourPick-1.0", 2
+local MAJOR, MINOR = "LibTakeYourPick-1.0", 3
 ---@type LibTakeYourPick
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
@@ -13,11 +13,12 @@ local AceGUI = LibStub("AceGUI-3.0") --[[@as LibTakeYourPickAceGUI]]
 local media = LibStub("LibSharedMedia-3.0") --[[@as LibSharedMedia-3.0]]
 
 lib.widgets = { sound = "TakeYourPick-Sound", font = "TakeYourPick-Font", statusbar = "TakeYourPick-Statusbar" }
-lib.ROWS = 16 -- in sight at once
+lib.maxRows = lib.maxRows or 30 -- in sight at once, on a screen that has the room
 
 local ROW_HEIGHT, EDGE, BAR_WIDTH = 18, 6, 10
 local WHEEL = 3 -- rows for a notch
 local MIN_WIDTH = 180
+local SCREEN = 0.5 -- how much of its height a list may take
 local SILENCE = "None" -- LibSharedMedia's own sound that is none
 local BACKDROP = {
     bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
@@ -102,7 +103,7 @@ local function Paint(list)
     local owner = list.owner
     if not owner then return end
     for index, row in ipairs(list.rows) do
-        local key = keys[list.offset + index]
+        local key = index <= list.inSight and keys[list.offset + index] or nil
         if key then
             row.text:SetFontObject(GameFontHighlightSmall) -- the last list may have been of fonts
             Show(row, owner, key)
@@ -185,10 +186,7 @@ local function NewPopup()
     thumb:SetSize(BAR_WIDTH - 4, 28)
     slider:SetThumbTexture(thumb)
     ---@type LibTakeYourPickPopup
-    local list = { frame = frame, slider = slider, rows = {}, offset = 0 }
-    for index = 1, lib.ROWS do
-        list.rows[index] = NewRow(list, index)
-    end
+    local list = { frame = frame, slider = slider, rows = {}, inSight = 0, offset = 0 }
     ---@param _ Slider
     ---@param value number
     slider:SetScript("OnValueChanged", function(_, value)
@@ -226,29 +224,37 @@ local function FillKeys(owner)
     end)
 end
 
+---Sets how many rows there are, by the height of the screen in the size of the interface, and makes those missing.
+---@param list LibTakeYourPickPopup
+local function FitRows(list)
+    local fit = math.floor((UIParent:GetHeight() * SCREEN - 2 * EDGE) / ROW_HEIGHT)
+    list.inSight = math.max(1, math.min(lib.maxRows, fit, #keys))
+    for index = #list.rows + 1, list.inSight do
+        list.rows[index] = NewRow(list, index)
+    end
+end
+
 ---@param owner LibTakeYourPickWidget
 local function Open(owner)
     AceGUI:SetFocus(owner --[[@as AceGUIWidget]]) -- closes the one that was open
     popup = popup or NewPopup()
     lib.popup, popup.owner, owner.open = popup, owner, true
     FillKeys(owner)
+    FitRows(popup)
     local at = 0
     for index, key in ipairs(keys) do
         if key == owner.value then at = index end
     end
     -- What is chosen in the middle, as far as there are rows for it.
-    local last = math.max(0, #keys - lib.ROWS)
-    popup.offset = math.min(last, math.max(0, at - lib.ROWS / 2))
+    local last = math.max(0, #keys - popup.inSight)
+    popup.offset = math.min(last, math.max(0, at - math.floor(popup.inSight / 2)))
     popup.slider:SetMinMaxValues(0, last)
     popup.slider:SetValue(popup.offset)
     popup.slider:SetShown(last > 0)
     local frame = popup.frame
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", owner.frame, "BOTTOMLEFT", 0, -2)
-    frame:SetSize(
-        math.max(MIN_WIDTH, owner.frame:GetWidth()),
-        math.max(1, math.min(lib.ROWS, #keys)) * ROW_HEIGHT + 2 * EDGE
-    )
+    frame:SetSize(math.max(MIN_WIDTH, owner.frame:GetWidth()), popup.inSight * ROW_HEIGHT + 2 * EDGE)
     Paint(popup)
     frame:Show()
     owner:Fire("OnOpened")

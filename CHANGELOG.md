@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### MINOR 3
+
+- As many rows as go in half the height of the screen, up to `maxRows`: 30, or what you set.
+
 ### MINOR 2
 
 - As an addon of its own it also makes the lists of sounds, fonts and bar textures quick in ElvUI and every other addon

@@ -29,14 +29,14 @@ An addon that only embeds the library changes nothing about others.
 
 ## Why it is quick
 
-There are 16 rows, whatever the list is long, and scrolling uses them again. Nothing is made before you open one, and
+There are only as many rows as you see, however long the list is, and scrolling uses them again. Nothing is made before you open one, and
 all dropdowns share one list. The frames and textures made for a dropdown with so many sounds, counted on a test client:
 
 | Sounds | AceGUI's own, when the page opens | AceGUI-3.0-SharedMediaWidgets, on first opening | This, on first opening |
 |---:|---:|---:|---:|
-| 100 | 513 | 605 | 83 |
-| 500 | 2513 | 3005 | 83 |
-| 2000 | 10013 | 12005 | 83 |
+| 100 | 513 | 605 | 103 |
+| 500 | 2513 | 3005 | 103 |
+| 2000 | 10013 | 12005 | 103 |
 
 Of fonts it loads only those on the rows you see.
 
@@ -64,6 +64,8 @@ Or by hand: `AceGUI:Create("TakeYourPick-Font")`, with `SetList(titles, order)`,
   title.
 - **The order** is by title, or the one you give as `sorting`.
 - **The look** is that of AceGUI's own dropdown, so ElvUI gives it its own.
+- **How many rows:** as many as go in half the height of the screen, up to 30. A higher screen, or a smaller interface,
+  shows more after `LibStub("LibTakeYourPick-1.0").maxRows = 50`, which is for all addons.
 - One is picked at a time: there is no `multiselect`.
 
 ## Embedding
@@ -74,7 +76,7 @@ In `.pkgmeta`:
 externals:
   Libs/LibTakeYourPick-1.0:
     url: https://github.com/Langmans/LibTakeYourPick-1.0.git
-    tag: 2
+    tag: 3
 ```
 
 and include `Libs\LibTakeYourPick-1.0\lib.xml` after LibStub, AceGUI-3.0 and LibSharedMedia-3.0. The

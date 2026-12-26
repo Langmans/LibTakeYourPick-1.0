@@ -29,6 +29,7 @@ local function shown(popup)
 end
 
 local client ---@type table
+local ROWS = 20 -- what goes in half of 768, the height of a screen at scale 1
 
 after_each(function()
     assert.are.same({}, client.errors)
@@ -57,7 +58,7 @@ describe("a dropdown", function()
         widget.button:Click()
         local popup = client.lib.popup
         assert.is_true(popup.frame.shown)
-        assert.are.equal(client.lib.ROWS, #popup.rows)
+        assert.are.equal(ROWS, #popup.rows)
         before = #client.made
         popup.slider:SetValue(1500)
         popup.frame.scripts.OnMouseWheel(popup.frame, -1)
@@ -87,7 +88,28 @@ describe("a dropdown", function()
         popup.slider:SetValue(1000)
         titles = shown(popup)
         assert.are.equal("Sound 0100", titles[#titles])
-        assert.are.equal(client.lib.ROWS, #titles)
+        assert.are.equal(ROWS, #titles)
+    end)
+
+    it("has as many rows as go in half the screen, up to a most you can set", function()
+        client = NewClient()
+        UIParent.h = 400
+        local widget = control(client, "sound", { values = many(200), value = "s0200" })
+        local function rows()
+            widget.button:Click()
+            local titles = shown(client.lib.popup)
+            assert.are.equal("Sound 0200", titles[#titles])
+            assert.are.equal(#titles * 18 + 12, client.lib.popup.frame.h)
+            widget.button:Click()
+            return #titles
+        end
+        assert.are.equal(10, rows())
+        UIParent.h = 4320
+        assert.are.equal(30, rows())
+        client.lib.maxRows = 50
+        assert.are.equal(50, rows())
+        UIParent.h = 400
+        assert.are.equal(10, rows(), "the rows there are too many of are hidden")
     end)
 
     it("sorts by title whatever the case, or takes the order it gets", function()
