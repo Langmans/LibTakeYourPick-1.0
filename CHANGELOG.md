@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### MINOR 4
+
+- A list of sounds or bar textures no longer keeps the fonts of a list of fonts opened before it.
+
 ### MINOR 3
 
 - As many rows as go in half the height of the screen, up to `maxRows`: 30, or what you set.

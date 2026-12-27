@@ -100,8 +100,9 @@ end
 function Region:GetText()
     return self.text
 end
+-- A font set with SetFont wins from every font object after it.
 function Region:SetFontObject(object)
-    self.fontObject, self.font = object, "default.ttf"
+    self.fontObject = object
 end
 function Region:SetFont(file, size, flags)
     self.font, self.size, self.flags = file, size, flags
@@ -184,7 +185,7 @@ function NewClient(elv)
         end,
     }
     BackdropTemplateMixin = {}
-    GameFontHighlightSmall = { name = "GameFontHighlightSmall" }
+    GameFontHighlightSmall = NewRegion("Font", "GameFontHighlightSmall")
     debugstack = debug.traceback
     strmatch, tinsert, tremove = string.match, table.insert, table.remove
     CLOSE = "Close"

@@ -76,7 +76,7 @@ In `.pkgmeta`:
 externals:
   Libs/LibTakeYourPick-1.0:
     url: https://github.com/Langmans/LibTakeYourPick-1.0.git
-    tag: 3
+    tag: 4
 ```
 
 and include `Libs\LibTakeYourPick-1.0\lib.xml` after LibStub, AceGUI-3.0 and LibSharedMedia-3.0. The

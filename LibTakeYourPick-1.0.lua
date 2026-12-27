@@ -4,7 +4,7 @@
 -- The box is AceGUI's own Dropdown, so whatever gives that its look (ElvUI) gives it to these. The list is one
 -- frame for all dropdowns, as only one is open at a time.
 
-local MAJOR, MINOR = "LibTakeYourPick-1.0", 3
+local MAJOR, MINOR = "LibTakeYourPick-1.0", 4
 ---@type LibTakeYourPick
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
@@ -62,6 +62,16 @@ local function NewSpeaker(parent)
     return speaker
 end
 
+---Gives a text the ordinary font. By SetFont, as a font object does not take back what an earlier SetFont set.
+---@param text FontString
+---@return number size
+---@return string flags
+local function SetPlainFont(text)
+    local file, size, flags = GameFontHighlightSmall:GetFont()
+    text:SetFont(file, size, flags)
+    return size, flags
+end
+
 ---Shows a sound, font or texture on what a row and a box both have for it.
 ---@param on LibTakeYourPickShown
 ---@param widget LibTakeYourPickWidget
@@ -70,8 +80,7 @@ local function Show(on, widget, key)
     local file, text, kind = File(widget, key), on.text, widget.kind
     if kind == "font" then
         -- First, as a font whose file is gone leaves the one that is there.
-        text:SetFontObject(GameFontHighlightSmall)
-        local _, size, flags = text:GetFont()
+        local size, flags = SetPlainFont(text)
         if file then
             text:SetFont(file --[[@as string]], size, flags)
         end
@@ -105,7 +114,7 @@ local function Paint(list)
     for index, row in ipairs(list.rows) do
         local key = index <= list.inSight and keys[list.offset + index] or nil
         if key then
-            row.text:SetFontObject(GameFontHighlightSmall) -- the last list may have been of fonts
+            SetPlainFont(row.text) -- the last list may have been of fonts
             Show(row, owner, key)
             row.text:SetText(Title(owner, key))
             row.check:SetShown(key == owner.value)
