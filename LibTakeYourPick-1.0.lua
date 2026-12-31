@@ -4,7 +4,7 @@
 -- The box is AceGUI's own Dropdown, so whatever gives that its look (ElvUI) gives it to these. The list is one
 -- frame for all dropdowns, as only one is open at a time.
 
-local MAJOR, MINOR = "LibTakeYourPick-1.0", 4
+local MAJOR, MINOR = "LibTakeYourPick-1.0", 5
 ---@type LibTakeYourPick
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
@@ -17,7 +17,8 @@ lib.maxRows = lib.maxRows or 30 -- in sight at once, on a screen that has the ro
 
 local ROW_HEIGHT, EDGE, BAR_WIDTH = 18, 6, 10
 local WHEEL = 3 -- rows for a notch
-local MIN_WIDTH = 180
+local MIN_WIDTH, MIN_WIDTH_BARS = 180, 380
+local BAR = 130 -- how much of a row a texture has, beside its name
 local SCREEN = 0.5 -- how much of its height a list may take
 local SILENCE = "None" -- LibSharedMedia's own sound that is none
 local BACKDROP = {
@@ -76,6 +77,7 @@ end
 ---@param on LibTakeYourPickShown
 ---@param widget LibTakeYourPickWidget
 ---@param key string?
+---@return boolean isBar whether that is a texture
 local function Show(on, widget, key)
     local file, text, kind = File(widget, key), on.text, widget.kind
     if kind == "font" then
@@ -91,12 +93,11 @@ local function Show(on, widget, key)
     end
     if on.bar then
         local isBar = kind == "statusbar" and file ~= nil
-        if isBar then
-            on.bar:SetTexture(file)
-            on.bar:SetVertexColor(0.6, 0.6, 0.6) -- the name over it is white
-        end
+        if isBar then on.bar:SetTexture(file) end
         on.bar:SetShown(isBar)
+        return isBar
     end
+    return false
 end
 
 -- Made when first opened.
@@ -115,7 +116,8 @@ local function Paint(list)
         local key = index <= list.inSight and keys[list.offset + index] or nil
         if key then
             SetPlainFont(row.text) -- the last list may have been of fonts
-            Show(row, owner, key)
+            local isBar = Show(row, owner, key)
+            row.text:SetPoint("RIGHT", isBar and -BAR - 8 or -20, 0)
             row.text:SetText(Title(owner, key))
             row.check:SetShown(key == owner.value)
         end
@@ -160,11 +162,11 @@ local function NewRow(list, index)
     row.speaker = NewSpeaker(row)
     row.speaker:SetPoint("RIGHT", -2, 0)
     row.bar = row:CreateTexture(nil, "BORDER")
-    row.bar:SetPoint("TOPLEFT", 18, -1)
+    row.bar:SetPoint("TOPRIGHT", -2, -1)
     row.bar:SetPoint("BOTTOMRIGHT", -2, 1)
+    row.bar:SetWidth(BAR)
     row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.text:SetPoint("LEFT", 20, 0)
-    row.text:SetPoint("RIGHT", -20, 0)
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(false)
     return row
@@ -263,7 +265,8 @@ local function Open(owner)
     local frame = popup.frame
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", owner.frame, "BOTTOMLEFT", 0, -2)
-    frame:SetSize(math.max(MIN_WIDTH, owner.frame:GetWidth()), popup.inSight * ROW_HEIGHT + 2 * EDGE)
+    local width = owner.kind == "statusbar" and MIN_WIDTH_BARS or MIN_WIDTH
+    frame:SetSize(math.max(width, owner.frame:GetWidth()), popup.inSight * ROW_HEIGHT + 2 * EDGE)
     Paint(popup)
     frame:Show()
     owner:Fire("OnOpened")
@@ -356,6 +359,7 @@ local function Constructor(kind, name, filesByName)
             widget.bar = widget.text:GetParent():CreateTexture(nil, "ARTWORK", nil, 1)
             widget.bar:SetPoint("TOPLEFT", widget.text, "TOPLEFT", -2, 3)
             widget.bar:SetPoint("BOTTOMRIGHT", widget.text, "BOTTOMRIGHT", 2, -3)
+            widget.bar:SetVertexColor(0.6, 0.6, 0.6) -- the name over it is white
         end
         return widget
     end

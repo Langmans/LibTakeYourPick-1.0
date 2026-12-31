@@ -14,7 +14,7 @@ of them**.
 |---|---|
 | Sound | has a speaker to hear it, without picking it |
 | Font | is written in that font |
-| Bar texture | has that texture behind its name |
+| Bar texture | has that texture beside its name |
 
 > [!NOTE]
 > **Inspiration:** opening ElvUI's list of sounds with a lot of sound addons on, and waiting.
@@ -76,7 +76,7 @@ In `.pkgmeta`:
 externals:
   Libs/LibTakeYourPick-1.0:
     url: https://github.com/Langmans/LibTakeYourPick-1.0.git
-    tag: 4
+    tag: 5
 ```
 
 and include `Libs\LibTakeYourPick-1.0\lib.xml` after LibStub, AceGUI-3.0 and LibSharedMedia-3.0. The

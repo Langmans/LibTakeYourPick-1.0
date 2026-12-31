@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### MINOR 5
+
+- In the list a bar texture is beside its name, in its full colours, and no longer darkened behind it. That list is
+  wider for it.
+
 ### MINOR 4
 
 - A list of sounds or bar textures no longer keeps the fonts of a list of fonts opened before it.
